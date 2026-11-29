@@ -1,0 +1,39 @@
+
+name: Build PSP EBOOT
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'main.c'
+      - 'Makefile'
+      - '.github/workflows/build-psp.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build with PSPDEV
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/source" \
+            -w /source \
+            pspdev/pspdev:latest \
+            make
+
+      - name: Verify EBOOT.PBP
+        run: test -s EBOOT.PBP
+
+      - name: Upload EBOOT.PBP
+        uses: actions/upload-artifact@v4
+        with:
+          name: StickMetal-EBOOT
+          path: EBOOT.PBP
+          if-no-files-found: error
+          
